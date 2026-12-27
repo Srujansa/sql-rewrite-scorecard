@@ -169,16 +169,16 @@ def check_rule09_coalesce_add(
             if len(fallback) == 1 and fallback[0][1] == "0":
                 rhs_tokens, next_idx = _extract_rhs_operand(branch_tokens, plus_idx + 1)
                 if rhs_tokens:
-                    x_ok, x_label, x_thm, x_reason = _check_operand(
+                    x_ok, x_label, x_theorem, x_reason = _check_operand(
                         conn, args[0], node, tables, columns, role="first"
                     )
-                    y_ok, y_label, y_thm, y_reason = _check_operand(
+                    y_ok, y_label, y_theorem, y_reason = _check_operand(
                         conn, rhs_tokens, node, tables, columns, role="second"
                     )
                     if not x_ok:
-                        allowed, theorem, reason = False, x_thm, x_reason
+                        allowed, theorem, reason = False, x_theorem, x_reason
                     elif not y_ok:
-                        allowed, theorem, reason = False, y_thm, y_reason
+                        allowed, theorem, reason = False, y_theorem, y_reason
                     else:
                         allowed, theorem = True, "rule09_sound_not_null"
                         reason = (
