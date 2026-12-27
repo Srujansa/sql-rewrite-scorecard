@@ -28,7 +28,6 @@ from sql_rewrite_scorecard.models import (
     parse_rules,
 )
 from sql_rewrite_scorecard.nullability import load_schema_catalog, load_schema_connection
-from sql_rewrite_scorecard.rule09_coalesce import check_rule09_coalesce_add
 from sql_rewrite_scorecard.rewrite_rules import (
     allow_not_in_to_not_exists,
     check_rule02_count,
@@ -40,6 +39,7 @@ from sql_rewrite_scorecard.rewrite_rules import (
     evaluate_not_in_site,
     rule01_theorem,
 )
+from sql_rewrite_scorecard.rule09_coalesce import check_rule09_coalesce_add
 from sql_rewrite_scorecard.tokens import (
     extract_clause_slices,
     find_matching_paren,

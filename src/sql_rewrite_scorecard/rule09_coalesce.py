@@ -150,56 +150,56 @@ def check_rule09_coalesce_add(
 ) -> list[QueryFinding]:
     """Check Rule 9: COALESCE(x, 0) + y equivalence to COALESCE(x + y, 0)."""
     findings: list[QueryFinding] = []
-    idx = 0
-    end = len(branch_tokens)
-    while idx < end:
-        if is_punct(branch_tokens, idx, "("):
-            close_idx = find_matching_paren(branch_tokens, idx)
-            if is_subquery_tokens(branch_tokens[idx + 1 : close_idx]):
-                idx = close_idx + 1
+    pos, total = 0, len(branch_tokens)
+    while pos < total:
+        if is_punct(branch_tokens, pos, "("):
+            close_pos = find_matching_paren(branch_tokens, pos)
+            if is_subquery_tokens(branch_tokens[pos + 1 : close_pos]):
+                pos = close_pos + 1
                 continue
-        if idx + 1 < end and is_word(branch_tokens, idx, "COALESCE") and is_punct(branch_tokens, idx + 1, "("):
-            close_idx = find_matching_paren(branch_tokens, idx + 1)
-            args = split_top_level_commas(branch_tokens[idx + 2 : close_idx])
-            plus_idx = close_idx + 1
-            if len(args) == 2 and plus_idx < end and branch_tokens[plus_idx][1] == "+":
-                fallback = unwrap_parens(args[1])
-                if len(fallback) == 1 and fallback[0][1] == "0":
-                    rhs_tokens, next_idx = _extract_rhs_operand(branch_tokens, plus_idx + 1)
-                    if rhs_tokens:
-                        x_ok, x_label, x_thm, x_reason = _check_operand(
-                            conn, args[0], node, tables, columns, role="first"
-                        )
-                        y_ok, y_label, y_thm, y_reason = _check_operand(
-                            conn, rhs_tokens, node, tables, columns, role="second"
-                        )
-                        if not x_ok:
-                            allowed, theorem, reason = False, x_thm, x_reason
-                        elif not y_ok:
-                            allowed, theorem, reason = False, y_thm, y_reason
-                        else:
-                            allowed, theorem = True, "rule09_sound_not_null"
-                            reason = (
-                                f"Allowed: both {x_label} and {y_label} are NOT NULL and not "
-                                "null-extended by an outer join; COALESCE(x, 0) + y equals COALESCE(x + y, 0)."
-                            )
-                        findings.append(
-                            QueryFinding(
-                                source=source,
-                                statement_index=stmt_index,
-                                line=line,
-                                outer_column=x_label,
-                                inner_column=y_label,
-                                allowed=allowed,
-                                reason=reason,
-                                query=stmt_sql,
-                                rule="rule09",
-                                lean_theorem=theorem,
-                            )
-                        )
-                        idx = next_idx
-                        continue
-            idx = close_idx + 1
+        if not (pos + 1 < total and is_word(branch_tokens, pos, "COALESCE") and is_punct(branch_tokens, pos + 1, "(")):
+            pos += 1
             continue
-        idx += 1
+        idx, end = pos, total
+        close_idx = find_matching_paren(branch_tokens, idx + 1)
+        args = split_top_level_commas(branch_tokens[idx + 2 : close_idx])
+        plus_idx = close_idx + 1
+        if len(args) == 2 and plus_idx < end and branch_tokens[plus_idx][1] == "+":
+            fallback = unwrap_parens(args[1])
+            if len(fallback) == 1 and fallback[0][1] == "0":
+                rhs_tokens, next_idx = _extract_rhs_operand(branch_tokens, plus_idx + 1)
+                if rhs_tokens:
+                    x_ok, x_label, x_thm, x_reason = _check_operand(
+                        conn, args[0], node, tables, columns, role="first"
+                    )
+                    y_ok, y_label, y_thm, y_reason = _check_operand(
+                        conn, rhs_tokens, node, tables, columns, role="second"
+                    )
+                    if not x_ok:
+                        allowed, theorem, reason = False, x_thm, x_reason
+                    elif not y_ok:
+                        allowed, theorem, reason = False, y_thm, y_reason
+                    else:
+                        allowed, theorem = True, "rule09_sound_not_null"
+                        reason = (
+                            f"Allowed: both {x_label} and {y_label} are NOT NULL and not "
+                            "null-extended by an outer join; COALESCE(x, 0) + y equals COALESCE(x + y, 0)."
+                        )
+                    findings.append(
+                        QueryFinding(
+                            source=source,
+                            statement_index=stmt_index,
+                            line=line,
+                            outer_column=x_label,
+                            inner_column=y_label,
+                            allowed=allowed,
+                            reason=reason,
+                            query=stmt_sql,
+                            rule="rule09",
+                            lean_theorem=theorem,
+                        )
+                    )
+                    pos = next_idx
+                    continue
+        pos = close_idx + 1
     return findings
