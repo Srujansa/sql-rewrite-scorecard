@@ -28,6 +28,7 @@ from sql_rewrite_scorecard.models import (
     parse_rules,
 )
 from sql_rewrite_scorecard.nullability import load_schema_catalog, load_schema_connection
+from sql_rewrite_scorecard.rule09_coalesce import check_rule09_coalesce_add
 from sql_rewrite_scorecard.rewrite_rules import (
     allow_not_in_to_not_exists,
     check_rule02_count,
@@ -123,6 +124,8 @@ def _scan_block_extra_rules(
                 findings.extend(check_rule05_where(conn, clause, node, tables, columns, **ctx))
         if "rule07" in active_rules:
             findings.extend(check_rule07_not_in_null_list(conn, branch_unwrapped, node, tables, columns, **ctx))
+        if "rule09" in active_rules:
+            findings.extend(check_rule09_coalesce_add(conn, branch_unwrapped, node, tables, columns, **ctx))
         if "rule10" in active_rules:
             for clause in where_clauses:
                 findings.extend(check_rule10_self_equality(conn, clause, scope, tables, columns, **ctx))

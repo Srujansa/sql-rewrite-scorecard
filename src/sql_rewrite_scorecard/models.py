@@ -14,6 +14,7 @@ SUPPORTED_RULES: tuple[str, ...] = (
     "rule04",
     "rule05",
     "rule07",
+    "rule09",
     "rule10",
     "rule12",
 )
