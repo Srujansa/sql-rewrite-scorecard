@@ -375,5 +375,39 @@ class TestSqliteScorecardOracle(unittest.TestCase):
         self.assertEqual(run_db(ddl_all_matched, q_left_join), [])
 
 
+    def test_count_distinct_vs_select_distinct_count_star(self) -> None:
+        q_count_distinct = "SELECT COUNT(DISTINCT x) FROM t"
+        q_subquery_count = "SELECT COUNT(*) FROM (SELECT DISTINCT x FROM t)"
+
+        # Nullable column with NULL: COUNT(DISTINCT x) ignores NULL, subquery counts it
+        ddl_null = [
+            "CREATE TABLE t (x INT);",
+            "INSERT INTO t VALUES (1), (1), (NULL);",
+        ]
+        self.assertEqual(run_db(ddl_null, q_count_distinct), [(1,)])
+        self.assertEqual(run_db(ddl_null, q_subquery_count), [(2,)])
+
+        # Only NULL values: COUNT(DISTINCT x) is 0, subquery is 1
+        ddl_only_null = [
+            "CREATE TABLE t (x INT);",
+            "INSERT INTO t VALUES (NULL), (NULL);",
+        ]
+        self.assertEqual(run_db(ddl_only_null, q_count_distinct), [(0,)])
+        self.assertEqual(run_db(ddl_only_null, q_subquery_count), [(1,)])
+
+        # Safe when column is NOT NULL: both agree
+        ddl_nn = [
+            "CREATE TABLE t (x INT NOT NULL);",
+            "INSERT INTO t VALUES (1), (1), (2);",
+        ]
+        self.assertEqual(run_db(ddl_nn, q_count_distinct), [(2,)])
+        self.assertEqual(run_db(ddl_nn, q_subquery_count), [(2,)])
+
+        # Empty table: both return 0
+        ddl_empty = ["CREATE TABLE t (x INT NOT NULL);"]
+        self.assertEqual(run_db(ddl_empty, q_count_distinct), [(0,)])
+        self.assertEqual(run_db(ddl_empty, q_subquery_count), [(0,)])
+
+
 if __name__ == "__main__":
     unittest.main()
